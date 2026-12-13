@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `First ↑` button under the `Jump to latest ↓` row; it loads the full session
+  history and jumps to the first message.
+- `labels.first` option to rename the button; the default is `First ↑`.
+
 ## [1.0.0] — 2026-11-17
 
 ### Added

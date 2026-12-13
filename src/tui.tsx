@@ -6,17 +6,20 @@ import { createEffect, createSignal } from "solid-js"
 
 /** The labels shown when `options.labels` is absent or invalid. */
 export const DEFAULT_LABELS = {
+  first: "First ↑",
   prev: "Prev ↑",
   next: "Next ↓",
 } as const
 
 /** The built-in commands the buttons dispatch. */
 export const COMMANDS = {
+  first: "session.first",
   prev: "session.message.user.previous",
   next: "session.message.user.next",
 } as const
 
 export interface Labels {
+  readonly first: string
   readonly prev: string
   readonly next: string
 }
@@ -39,8 +42,8 @@ function label(value: unknown): string | undefined {
 
 /**
  * Reads `options.labels`. A missing or malformed object falls back to the
- * defaults; each side falls back on its own, so one bad value cannot hide the
- * other.
+ * defaults; each label falls back on its own, so one bad value cannot hide the
+ * others.
  */
 export function resolveLabels(options: Readonly<Record<string, unknown>>): Labels {
   const raw = options.labels
@@ -48,6 +51,7 @@ export function resolveLabels(options: Readonly<Record<string, unknown>>): Label
 
   const labels = raw as Readonly<Record<string, unknown>>
   return {
+    first: label(labels.first) ?? DEFAULT_LABELS.first,
     prev: label(labels.prev) ?? DEFAULT_LABELS.prev,
     next: label(labels.next) ?? DEFAULT_LABELS.next,
   }
@@ -90,10 +94,17 @@ function NavButton(props: {
   )
 }
 
-/** The two-button row rendered in the `session.composer.top` slot. */
+/** The three-button row rendered in the `session.composer.top` slot. */
 export function NavButtons(props: NavButtonsProps) {
   return (
     <box flexDirection="row" justifyContent="flex-end" height={1} flexShrink={0}>
+      <NavButton
+        label={props.labels.first}
+        command={COMMANDS.first}
+        colors={props.colors}
+        dispatch={props.dispatch}
+        requestRender={props.requestRender}
+      />
       <NavButton
         label={props.labels.prev}
         command={COMMANDS.prev}

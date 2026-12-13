@@ -58,16 +58,20 @@ describe("resolveLabels", () => {
     expect(resolveLabels({})).toEqual(DEFAULT_LABELS)
   })
 
-  test("accepts both labels from options.labels", () => {
-    expect(resolveLabels({ labels: { prev: "Back ↑", next: "Forward ↓" } })).toEqual({
+  test("accepts all labels from options.labels", () => {
+    expect(
+      resolveLabels({ labels: { first: "Begin ↑", prev: "Back ↑", next: "Forward ↓" } }),
+    ).toEqual({
+      first: "Begin ↑",
       prev: "Back ↑",
       next: "Forward ↓",
     })
   })
 
-  test("falls back per side for empty, non-string and malformed values", () => {
-    expect(resolveLabels({ labels: { prev: "", next: 42 } })).toEqual(DEFAULT_LABELS)
-    expect(resolveLabels({ labels: { prev: "  ", next: " Next " } })).toEqual({
+  test("falls back per label for empty, non-string and malformed values", () => {
+    expect(resolveLabels({ labels: { first: 17, prev: "", next: 42 } })).toEqual(DEFAULT_LABELS)
+    expect(resolveLabels({ labels: { first: " Begin ", prev: "  ", next: " Next " } })).toEqual({
+      first: " Begin ",
       prev: DEFAULT_LABELS.prev,
       next: " Next ",
     })
@@ -78,27 +82,44 @@ describe("resolveLabels", () => {
 })
 
 describe("NavButtons", () => {
-  test("renders both labels on one right-aligned row", async () => {
+  test("renders all labels on one right-aligned row", async () => {
     const { setup } = await mountNav()
     const rows = setup.captureCharFrame().split("\n")
     const row = rows[0] ?? ""
 
+    expect(row).toContain("First ↑")
     expect(row).toContain("Prev ↑")
     expect(row).toContain("Next ↓")
-    expect(row.trimEnd().endsWith("Prev ↑ Next ↓")).toBe(true)
-    expect(row.indexOf("Prev ↑")).toBeGreaterThan(0)
-    expect(rows.filter((line) => line.includes("Prev ↑") || line.includes("Next ↓"))).toHaveLength(1)
+    expect(row.trimEnd().endsWith("First ↑ Prev ↑ Next ↓")).toBe(true)
+    expect(row.indexOf("First ↑")).toBeGreaterThan(0)
+    expect(
+      rows.filter(
+        (line) => line.includes("First ↑") || line.includes("Prev ↑") || line.includes("Next ↓"),
+      ),
+    ).toHaveLength(1)
 
     await setup.dispose()
   })
 
   test("renders labels from options", async () => {
-    const { setup } = await mountNav({ prev: "Back ↑", next: "Forward ↓" })
+    const { setup } = await mountNav({ first: "Begin ↑", prev: "Back ↑", next: "Forward ↓" })
     const row = firstRow(setup)
 
+    expect(row).toContain("Begin ↑")
     expect(row).toContain("Back ↑")
     expect(row).toContain("Forward ↓")
 
+    await setup.dispose()
+  })
+
+  test("dispatches the first message command on click", async () => {
+    const { setup, calls } = await mountNav()
+    const column = firstRow(setup).indexOf("First ↑")
+
+    await setup.mockMouse.click(column, 0)
+    await setup.renderOnce()
+
+    expect(calls).toEqual([COMMANDS.first])
     await setup.dispose()
   })
 
@@ -148,8 +169,9 @@ describe("NavButtons", () => {
 describe("plugin", () => {
   test("uses the package name as its id and pins the default labels and commands", () => {
     expect(plugin.id).toBe("opencode-message-nav")
-    expect(DEFAULT_LABELS).toEqual({ prev: "Prev ↑", next: "Next ↓" })
+    expect(DEFAULT_LABELS).toEqual({ first: "First ↑", prev: "Prev ↑", next: "Next ↓" })
     expect(COMMANDS).toEqual({
+      first: "session.first",
       prev: "session.message.user.previous",
       next: "session.message.user.next",
     })
@@ -164,7 +186,7 @@ describe("plugin", () => {
     } | undefined
 
     const context = {
-      options: { labels: { prev: "Back ↑", next: "Forward ↓" } },
+      options: { labels: { first: "Begin ↑", prev: "Back ↑", next: "Forward ↓" } },
       theme: { text: { action: { secondary: { base: BASE, hovered: HOVER } } } },
       renderer: { requestRender: () => {} },
       keymap: { dispatch: (command: string) => calls.push(command) },
@@ -187,6 +209,7 @@ describe("plugin", () => {
     await setup.renderOnce()
 
     const row = firstRow(setup)
+    expect(row).toContain("Begin ↑")
     expect(row).toContain("Back ↑")
     expect(row).toContain("Forward ↓")
 
