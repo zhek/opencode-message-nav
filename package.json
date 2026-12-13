@@ -1,6 +1,6 @@
 {
   "name": "opencode-message-nav",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "First, Prev and Next buttons under the Jump to latest row for jumping to the first message and moving between user messages in the OpenCode TUI",
   "license": "MIT",
   "author": "Evgeniy Arapov (https://github.com/zhek)",
