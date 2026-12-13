@@ -4,18 +4,21 @@
 [![License: MIT](https://img.shields.io/npm/l/opencode-message-nav)](https://github.com/zhek/opencode-message-nav/blob/main/LICENSE)
 [![OpenCode V2](https://img.shields.io/badge/OpenCode-V2-5b8def)](https://opencode.ai/v2/docs/)
 
-Prev/Next buttons under the “Jump to latest ↓” row that move quickly between
-user messages in the OpenCode TUI. Mouse-driven, no keybinds, no modal mode.
+First, Prev and Next buttons under the “Jump to latest ↓” row for jumping to
+the first message and moving between user messages in the OpenCode TUI.
+Mouse-driven, no keybinds, no modal mode.
 
 ## What it does
 
-Two buttons appear above the prompt, under the `Jump to latest ↓` row:
+Three buttons appear above the prompt, under the `Jump to latest ↓` row:
 
+- `First ↑` loads the full session history, then jumps to the first message.
 - `Prev ↑` moves to the previous user message.
 - `Next ↓` moves to the next user message.
 
-Assistant messages are skipped. Both buttons are always visible and have the
-same weight. Hovering a button changes its colour like `Jump to latest ↓`.
+`Prev` and `Next` skip assistant messages. All three buttons are always visible
+and have the same weight. Hovering a button changes its colour like
+`Jump to latest ↓`.
 
 ## Install
 
@@ -43,24 +46,27 @@ For a local checkout, use its path instead:
 
 ## Labels
 
-`labels.prev` and `labels.next` rename the buttons. The defaults are
-`Prev ↑` and `Next ↓`.
+`labels.first`, `labels.prev` and `labels.next` rename the buttons. The
+defaults are `First ↑`, `Prev ↑` and `Next ↓`.
 
 ```json
 {
   "plugins": [
     {
       "package": "opencode-message-nav",
-      "options": { "labels": { "prev": "Back ↑", "next": "Forward ↓" } }
+      "options": {
+        "labels": { "first": "Begin ↑", "prev": "Back ↑", "next": "Forward ↓" }
+      }
     }
   ]
 }
 ```
 
+- `labels.first` — default `First ↑`.
 - `labels.prev` — default `Prev ↑`.
 - `labels.next` — default `Next ↓`.
 - Each value must be a non-empty string; anything else falls back to the default
-  for that side.
+  for that button.
 
 ## Requirements
 
@@ -74,7 +80,10 @@ For a local checkout, use its path instead:
   the plugin cannot read the scroll position.
 - There is no message counter such as `3/10`: the plugin cannot read the current
   message or the total.
-- User messages only. Assistant messages are skipped.
+- `Prev` and `Next` move between user messages only. `First ↑` jumps to the first
+  message in the transcript, which may not be a user message.
+- `First ↑` loads the full session history. On very long sessions, loading it
+  can take a while; OpenCode shows `Loading session history…` while it loads.
 - Mouse only: there are no keybinds and no modal mode.
 
 ## License

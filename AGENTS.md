@@ -1,8 +1,9 @@
 # AGENTS.md
 
 `opencode-message-nav` — an OpenCode **V2 TUI-only plugin** (TypeScript, Bun for tests, npm for distribution). It puts
-`Prev ↑` and `Next ↓` under the `Jump to latest ↓` row and dispatches the built-in
-`session.message.user.previous` / `session.message.user.next` commands. Mouse-driven: no keybinds, no modal mode.
+`First ↑`, `Prev ↑` and `Next ↓` under the `Jump to latest ↓` row and dispatches the built-in
+`session.first` / `session.message.user.previous` / `session.message.user.next` commands. Mouse-driven: no keybinds, no
+modal mode.
 The implementation is one entrypoint, `src/tui.tsx`, covered by `test/tui.test.tsx`; `package.json` declares only the
 `./tui` export.
 
@@ -65,7 +66,7 @@ at all. Do not "fix" such a test by switching runners.
 `test/preload.ts` routes `solid-js` to the client runtime and `bunfig.toml` loads it for every test. Without it, effects
 never run and rendering tests pass against stale frames; do not remove it.
 
-Write the test next to the behaviour it protects: a slot render asserts both labels, a click test stubs
+Write the test next to the behaviour it protects: a slot render asserts all labels, a click test stubs
 `context.keymap.dispatch` and asserts the exact command id, a hover test asserts the theme-token change.
 
 Before a release, verify the packed tarball, not only the sources: `bun pm pack`, unpack it into a temporary project's
