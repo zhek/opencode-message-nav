@@ -6,9 +6,12 @@ import type { Context } from "@opencode/plugin/tui/context"
 import plugin, {
   COMMANDS,
   DEFAULT_LABELS,
+  DEFAULT_VISIBLE,
   NavButtons,
   resolveLabels,
+  resolveVisible,
   type Labels,
+  type Visibility,
 } from "../src/tui.tsx"
 
 const BASE = RGBA.fromHex("#101010")
@@ -34,13 +37,14 @@ function spanFor(
   throw new Error(`No span containing ${JSON.stringify(text)}`)
 }
 
-async function mountNav(labels: Labels = DEFAULT_LABELS) {
+async function mountNav(labels: Labels = DEFAULT_LABELS, visible: Visibility = DEFAULT_VISIBLE) {
   const calls: string[] = []
   let renderer: { requestRender: () => void } | undefined
   const setup = await testRender(
     () => (
       <NavButtons
         labels={labels}
+        visible={visible}
         colors={{ base: BASE, hovered: HOVER }}
         dispatch={(command) => calls.push(command)}
         requestRender={() => renderer?.requestRender()}
@@ -81,6 +85,36 @@ describe("resolveLabels", () => {
   })
 })
 
+describe("resolveVisible", () => {
+  test("uses the default visibility when the option is absent", () => {
+    expect(resolveVisible({})).toEqual(DEFAULT_VISIBLE)
+  })
+
+  test("accepts all flags from options.visible", () => {
+    expect(resolveVisible({ visible: { first: false, prev: true, next: false } })).toEqual({
+      first: false,
+      prev: true,
+      next: false,
+    })
+  })
+
+  test("falls back per flag for non-boolean and malformed values", () => {
+    expect(resolveVisible({ visible: { first: false, prev: "no", next: 0 } })).toEqual({
+      first: false,
+      prev: true,
+      next: true,
+    })
+    expect(resolveVisible({ visible: { prev: false } })).toEqual({
+      first: true,
+      prev: false,
+      next: true,
+    })
+    expect(resolveVisible({ visible: null })).toEqual(DEFAULT_VISIBLE)
+    expect(resolveVisible({ visible: [] })).toEqual(DEFAULT_VISIBLE)
+    expect(resolveVisible({ visible: "Prev" })).toEqual(DEFAULT_VISIBLE)
+  })
+})
+
 describe("NavButtons", () => {
   test("renders all labels on one right-aligned row", async () => {
     const { setup } = await mountNav()
@@ -108,6 +142,33 @@ describe("NavButtons", () => {
     expect(row).toContain("Begin ↑")
     expect(row).toContain("Back ↑")
     expect(row).toContain("Forward ↓")
+
+    await setup.dispose()
+  })
+
+  for (const hidden of ["first", "prev", "next"] as const) {
+    test(`hides only the ${hidden} button`, async () => {
+      const { setup } = await mountNav(DEFAULT_LABELS, { ...DEFAULT_VISIBLE, [hidden]: false })
+      const row = firstRow(setup)
+      const visible = (["first", "prev", "next"] as const)
+        .filter((key) => key !== hidden)
+        .map((key) => DEFAULT_LABELS[key])
+
+      for (const key of ["first", "prev", "next"] as const) {
+        if (key === hidden) expect(row).not.toContain(DEFAULT_LABELS[key])
+        else expect(row).toContain(DEFAULT_LABELS[key])
+      }
+      expect(row.trimEnd().endsWith(visible.join(" "))).toBe(true)
+      expect(row.indexOf(visible[0]!)).toBeGreaterThan(0)
+
+      await setup.dispose()
+    })
+  }
+
+  test("renders no row when every button is hidden", async () => {
+    const { setup } = await mountNav(DEFAULT_LABELS, { first: false, prev: false, next: false })
+
+    expect(setup.captureCharFrame().trim()).toBe("")
 
     await setup.dispose()
   })
@@ -167,9 +228,10 @@ describe("NavButtons", () => {
 })
 
 describe("plugin", () => {
-  test("uses the package name as its id and pins the default labels and commands", () => {
+  test("uses the package name as its id and pins the default labels, visibility and commands", () => {
     expect(plugin.id).toBe("opencode-message-nav")
     expect(DEFAULT_LABELS).toEqual({ first: "First ↑", prev: "Prev ↑", next: "Next ↓" })
+    expect(DEFAULT_VISIBLE).toEqual({ first: true, prev: true, next: true })
     expect(COMMANDS).toEqual({
       first: "session.first",
       prev: "session.message.user.previous",
@@ -218,5 +280,63 @@ describe("plugin", () => {
     expect(calls).toEqual([COMMANDS.prev])
 
     await setup.dispose()
+  })
+
+  test("reads visibility from options and hides buttons", async () => {
+    let claim:
+      | {
+          append?: string
+          render: (input: { sessionID: string }) => unknown
+        }
+      | undefined
+
+    const context = {
+      options: { visible: { first: false, prev: true, next: false } },
+      theme: { text: { action: { secondary: { base: BASE, hovered: HOVER } } } },
+      renderer: { requestRender: () => {} },
+      keymap: { dispatch: () => {} },
+      ui: {
+        slot: (next: typeof claim) => {
+          claim = next
+          return () => {}
+        },
+      },
+    } as unknown as Context
+
+    plugin.setup(context)
+
+    const setup = await testRender(() => claim!.render({ sessionID: "ses_test" }) as never, {
+      width: 32,
+      height: 2,
+    })
+    await setup.renderOnce()
+    const row = firstRow(setup)
+
+    expect(row).not.toContain("First ↑")
+    expect(row).toContain("Prev ↑")
+    expect(row).not.toContain("Next ↓")
+
+    await setup.dispose()
+  })
+
+  test("does not register the slot when all buttons are hidden", () => {
+    let registered = false
+    const context = {
+      options: { visible: { first: false, prev: false, next: false } },
+      theme: { text: { action: { secondary: { base: BASE, hovered: HOVER } } } },
+      renderer: { requestRender: () => {} },
+      keymap: { dispatch: () => {} },
+      ui: {
+        slot: () => {
+          registered = true
+          return () => {}
+        },
+      },
+    } as unknown as Context
+
+    const cleanup = plugin.setup(context)
+
+    expect(registered).toBe(false)
+    expect(cleanup).toBeUndefined()
   })
 })

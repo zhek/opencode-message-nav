@@ -16,9 +16,9 @@ Three buttons appear above the prompt, under the `Jump to latest ↓` row:
 - `Prev ↑` moves to the previous user message.
 - `Next ↓` moves to the next user message.
 
-`Prev` and `Next` skip assistant messages. All three buttons are always visible
-and have the same weight. Hovering a button changes its colour like
-`Jump to latest ↓`.
+`Prev` and `Next` skip assistant messages. All three buttons are visible by
+default, can each be hidden, and have the same weight. Hovering a button
+changes its colour like `Jump to latest ↓`.
 
 ## Install
 
@@ -68,6 +68,33 @@ defaults are `First ↑`, `Prev ↑` and `Next ↓`.
 - Each value must be a non-empty string; anything else falls back to the default
   for that button.
 
+## Visibility
+
+`visible.first`, `visible.prev` and `visible.next` hide or show each button.
+Each defaults to `true`, so all three buttons are visible unless a flag is
+explicitly `false`.
+
+```json
+{
+  "plugins": [
+    {
+      "package": "opencode-message-nav",
+      "options": {
+        "visible": { "first": false }
+      }
+    }
+  ]
+}
+```
+
+- `visible.first` — default `true`.
+- `visible.prev` — default `true`.
+- `visible.next` — default `true`.
+- Each value must be a boolean; a missing or non-boolean value falls back to
+  `true` for that button, so the button stays visible.
+- Visibility is independent of `labels`.
+- Setting all three flags to `false` removes the row.
+
 ## Requirements
 
 - OpenCode V2 with the TUI.
@@ -76,7 +103,7 @@ defaults are `First ↑`, `Prev ↑` and `Next ↓`.
 
 ## Limitations
 
-- The buttons are always visible. They do not appear only when scrolled up:
+- Visible buttons are always shown. They do not appear only when scrolled up:
   the plugin cannot read the scroll position.
 - There is no message counter such as `3/10`: the plugin cannot read the current
   message or the total.
