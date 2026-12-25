@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [1.2.0] — 2026-12-25
 
 ### Added
 
@@ -25,3 +25,4 @@
 
 [1.0.0]: https://github.com/zhek/opencode-message-nav/releases/tag/v1.0.0
 [1.1.0]: https://github.com/zhek/opencode-message-nav/releases/tag/v1.1.0
+[1.2.0]: https://github.com/zhek/opencode-message-nav/releases/tag/v1.2.0
