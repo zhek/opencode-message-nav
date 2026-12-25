@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `visible.first`, `visible.prev` and `visible.next` options to hide individual
+  buttons. Each defaults to `true`; hiding all three removes the row.
+
 ## [1.1.0] — 2026-12-13
 
 ### Added
